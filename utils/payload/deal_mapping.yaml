@@ -1,0 +1,691 @@
+# ---------------------------------------------------------------------------
+# LoanIQ payload field mapping
+# Source schema target: LIQ_TEST.LS2USER
+#
+# Convention:
+#   leaf field  -> { path, type, table, column, transform, notes }
+#   object node -> _node: object  (+ _join for the FK to its parent)
+#   array node  -> _node: array   (+ _cardinality, _driving_table, _join)
+#
+# Fill `table` / `column` with the LS2USER source, `transform` with any
+# casting/formatting, and use `_join` / `_driving_table` to record the FK
+# relationships (servicing groups, remittance, swift, etc.).
+# `path` is the dotted JSON path; `[]` marks an array level. Reuse it as the
+# camelCase SQL alias where convenient.
+# ---------------------------------------------------------------------------
+createDeal:
+  _node: object
+  _join: ""        # FK / relationship to parent (placeholder)
+  currency:
+    path: createDeal.currency
+    type: string
+    table: ""
+    column: ""
+    transform: ""
+    notes: ""
+  dealName:
+    path: createDeal.dealName
+    type: string
+    table: ""
+    column: ""
+    transform: ""
+    notes: ""
+  department:
+    path: createDeal.department
+    type: string
+    table: ""
+    column: ""
+    transform: ""
+    notes: ""
+  processingAreaCode:
+    path: createDeal.processingAreaCode
+    type: string
+    table: ""
+    column: ""
+    transform: ""
+    notes: ""
+  dealAlias:
+    path: createDeal.dealAlias
+    type: string
+    table: ""
+    column: ""
+    transform: ""
+    notes: ""
+  globalDealProposedCommitmentAmount:
+    path: createDeal.globalDealProposedCommitmentAmount
+    type: string
+    table: ""
+    column: ""
+    transform: ""
+    notes: ""
+  classification:
+    path: createDeal.classification
+    type: string
+    table: ""
+    column: ""
+    transform: ""
+    notes: ""
+  expenseCode:
+    path: createDeal.expenseCode
+    type: string
+    table: ""
+    column: ""
+    transform: ""
+    notes: ""
+  agreementDate:
+    path: createDeal.agreementDate
+    type: string
+    table: ""
+    column: ""
+    transform: ""
+    notes: ""
+  projectedCloseDate:
+    path: createDeal.projectedCloseDate
+    type: string
+    table: ""
+    column: ""
+    transform: ""
+    notes: ""
+  soleLenderIndicator:
+    path: createDeal.soleLenderIndicator
+    type: string
+    table: ""
+    column: ""
+    transform: ""
+    notes: ""
+  autoGenIndicator:
+    path: createDeal.autoGenIndicator
+    type: string
+    table: ""
+    column: ""
+    transform: ""
+    notes: ""
+  autoReleaseIndicator:
+    path: createDeal.autoReleaseIndicator
+    type: string
+    table: ""
+    column: ""
+    transform: ""
+    notes: ""
+  dealAdminAgent:
+    _node: object
+    _join: ""        # FK / relationship to parent (placeholder)
+    customerExternalId:
+      path: createDeal.dealAdminAgent.customerExternalId
+      type: string
+      table: ""
+      column: ""
+      transform: ""
+      notes: ""
+    dealServicingGroup:
+      _node: object
+      _join: ""        # FK / relationship to parent (placeholder)
+      customerExternalId:
+        path: createDeal.dealAdminAgent.dealServicingGroup.customerExternalId
+        type: string
+        table: ""
+        column: ""
+        transform: ""
+        notes: ""
+      alias:
+        path: createDeal.dealAdminAgent.dealServicingGroup.alias
+        type: string
+        table: ""
+        column: ""
+        transform: ""
+        notes: ""
+      locationCode:
+        path: createDeal.dealAdminAgent.dealServicingGroup.locationCode
+        type: string
+        table: ""
+        column: ""
+        transform: ""
+        notes: ""
+      profileType:
+        path: createDeal.dealAdminAgent.dealServicingGroup.profileType
+        type: string
+        table: ""
+        column: ""
+        transform: ""
+        notes: ""
+  dealPersonnel:
+    _node: object
+    _join: ""        # FK / relationship to parent (placeholder)
+    userId:
+      path: createDeal.dealPersonnel.userId
+      type: string
+      table: ""
+      column: ""
+      transform: ""
+      notes: ""
+  dealBorrower:
+    _node: array
+    _cardinality: "0..n"
+    _driving_table: ""   # table whose rows produce one array element
+    _join: ""            # FK linking element to its parent
+    item:
+      customerExternalId:
+        path: createDeal.dealBorrower[].customerExternalId
+        type: string
+        table: ""
+        column: ""
+        transform: ""
+        notes: ""
+      primaryBorrowerIndicator:
+        path: createDeal.dealBorrower[].primaryBorrowerIndicator
+        type: string
+        table: ""
+        column: ""
+        transform: ""
+        notes: ""
+      borrowerIndicator:
+        path: createDeal.dealBorrower[].borrowerIndicator
+        type: string
+        table: ""
+        column: ""
+        transform: ""
+        notes: ""
+      depositorIndicator:
+        path: createDeal.dealBorrower[].depositorIndicator
+        type: string
+        table: ""
+        column: ""
+        transform: ""
+        notes: ""
+      DealBorrowerServicingGroup:
+        _node: object
+        _join: ""        # FK / relationship to parent (placeholder)
+        alias:
+          path: createDeal.dealBorrower[].DealBorrowerServicingGroup.alias
+          type: string
+          table: ""
+          column: ""
+          transform: ""
+          notes: ""
+        locationCode:
+          path: createDeal.dealBorrower[].DealBorrowerServicingGroup.locationCode
+          type: string
+          table: ""
+          column: ""
+          transform: ""
+          notes: ""
+        profileType:
+          path: createDeal.dealBorrower[].DealBorrowerServicingGroup.profileType
+          type: string
+          table: ""
+          column: ""
+          transform: ""
+          notes: ""
+  dealInterestPricingOption:
+    _node: array
+    _cardinality: "0..n"
+    _driving_table: ""   # table whose rows produce one array element
+    _join: ""            # FK linking element to its parent
+    item:
+      pricingOption:
+        path: createDeal.dealInterestPricingOption[].pricingOption
+        type: string
+        table: ""
+        column: ""
+        transform: ""
+        notes: ""
+  feePricingRule:
+    _node: array
+    _cardinality: "0..n"
+    _driving_table: ""   # table whose rows produce one array element
+    _join: ""            # FK linking element to its parent
+    item:
+      feeType:
+        path: createDeal.feePricingRule[].feeType
+        type: string
+        table: ""
+        column: ""
+        transform: ""
+        notes: ""
+  branch:
+    path: createDeal.branch
+    type: string
+    table: ""
+    column: ""
+    transform: ""
+    notes: ""
+  trackingNumber:
+    path: createDeal.trackingNumber
+    type: string
+    table: ""
+    column: ""
+    transform: ""
+    notes: ""
+  dealMISCodes:
+    _node: array
+    _cardinality: "0..n"
+    _driving_table: ""   # table whose rows produce one array element
+    _join: ""            # FK linking element to its parent
+    item:
+      valueFreeForm:
+        path: createDeal.dealMISCodes[].valueFreeForm
+        type: string
+        table: ""
+        column: ""
+        transform: ""
+        notes: ""
+      type:
+        path: createDeal.dealMISCodes[].type
+        type: string
+        table: ""
+        column: ""
+        transform: ""
+        notes: ""
+      valueCodeTable:
+        path: createDeal.dealMISCodes[].valueCodeTable
+        type: string
+        table: ""
+        column: ""
+        transform: ""
+        notes: ""
+  userDefinedFields:
+    _node: array
+    _cardinality: "0..n"
+    _driving_table: ""   # table whose rows produce one array element
+    _join: ""            # FK linking element to its parent
+    item:
+      targetLocation:
+        path: createDeal.userDefinedFields[].targetLocation
+        type: string
+        table: ""
+        column: ""
+        transform: ""
+        notes: ""
+      type:
+        path: createDeal.userDefinedFields[].type
+        type: string
+        table: ""
+        column: ""
+        transform: ""
+        notes: ""
+      valueFreeForm:
+        path: createDeal.userDefinedFields[].valueFreeForm
+        type: string
+        table: ""
+        column: ""
+        transform: ""
+        notes: ""
+createFacility:
+  _node: array
+  _cardinality: "0..n"
+  _driving_table: ""   # table whose rows produce one array element
+  _join: ""            # FK linking element to its parent
+  item:
+    facilityName:
+      path: createFacility[].facilityName
+      type: string
+      table: ""
+      column: ""
+      transform: ""
+      notes: ""
+    facilityType:
+      path: createFacility[].facilityType
+      type: string
+      table: ""
+      column: ""
+      transform: ""
+      notes: ""
+    facilitySubtype:
+      path: createFacility[].facilitySubtype
+      type: string
+      table: ""
+      column: ""
+      transform: ""
+      notes: ""
+    proposedCommitmentAmount:
+      path: createFacility[].proposedCommitmentAmount
+      type: string
+      table: ""
+      column: ""
+      transform: ""
+      notes: ""
+    agreementDate:
+      path: createFacility[].agreementDate
+      type: string
+      table: ""
+      column: ""
+      transform: ""
+      notes: ""
+    effectiveDate:
+      path: createFacility[].effectiveDate
+      type: string
+      table: ""
+      column: ""
+      transform: ""
+      notes: ""
+    finalMaturityDate:
+      path: createFacility[].finalMaturityDate
+      type: string
+      table: ""
+      column: ""
+      transform: ""
+      notes: ""
+    expiryDate:
+      path: createFacility[].expiryDate
+      type: string
+      table: ""
+      column: ""
+      transform: ""
+      notes: ""
+    currency:
+      path: createFacility[].currency
+      type: string
+      table: ""
+      column: ""
+      transform: ""
+      notes: ""
+    dealFXRate:
+      path: createFacility[].dealFXRate
+      type: string
+      table: ""
+      column: ""
+      transform: ""
+      notes: ""
+    branch:
+      path: createFacility[].branch
+      type: string
+      table: ""
+      column: ""
+      transform: ""
+      notes: ""
+    performingStatus:
+      path: createFacility[].performingStatus
+      type: string
+      table: ""
+      column: ""
+      transform: ""
+      notes: ""
+    facilityControlNumber:
+      path: createFacility[].facilityControlNumber
+      type: string
+      table: ""
+      column: ""
+      transform: ""
+      notes: ""
+    facilityServicingGroup:
+      _node: object
+      _join: ""        # FK / relationship to parent (placeholder)
+      customerExternalId:
+        path: createFacility[].facilityServicingGroup.customerExternalId
+        type: string
+        table: ""
+        column: ""
+        transform: ""
+        notes: ""
+      alias:
+        path: createFacility[].facilityServicingGroup.alias
+        type: string
+        table: ""
+        column: ""
+        transform: ""
+        notes: ""
+      profileType:
+        path: createFacility[].facilityServicingGroup.profileType
+        type: string
+        table: ""
+        column: ""
+        transform: ""
+        notes: ""
+      locationCode:
+        path: createFacility[].facilityServicingGroup.locationCode
+        type: string
+        table: ""
+        column: ""
+        transform: ""
+        notes: ""
+    facilityInterestPricingOption:
+      _node: object
+      _join: ""        # FK / relationship to parent (placeholder)
+      pricingOption:
+        path: createFacility[].facilityInterestPricingOption.pricingOption
+        type: string
+        table: ""
+        column: ""
+        transform: ""
+        notes: ""
+    risk:
+      _node: array
+      _cardinality: "0..n"
+      _driving_table: ""   # table whose rows produce one array element
+      _join: ""            # FK linking element to its parent
+      item:
+        riskTypeCode:
+          path: createFacility[].risk[].riskTypeCode
+          type: string
+          table: ""
+          column: ""
+          transform: ""
+          notes: ""
+    loanPurpose:
+      _node: array
+      _cardinality: "0..n"
+      _driving_table: ""   # table whose rows produce one array element
+      _join: ""            # FK linking element to its parent
+      item:
+        loanPurposeCode:
+          path: createFacility[].loanPurpose[].loanPurposeCode
+          type: string
+          table: ""
+          column: ""
+          transform: ""
+          notes: ""
+    facilityInterestPricing:
+      _node: array
+      _cardinality: "0..n"
+      _driving_table: ""   # table whose rows produce one array element
+      _join: ""            # FK linking element to its parent
+      item:
+        baseRate:
+          path: createFacility[].facilityInterestPricing[].baseRate
+          type: string
+          table: ""
+          column: ""
+          transform: ""
+          notes: ""
+        optionName:
+          path: createFacility[].facilityInterestPricing[].optionName
+          type: string
+          table: ""
+          column: ""
+          transform: ""
+          notes: ""
+        rateBasis:
+          path: createFacility[].facilityInterestPricing[].rateBasis
+          type: string
+          table: ""
+          column: ""
+          transform: ""
+          notes: ""
+        spread:
+          path: createFacility[].facilityInterestPricing[].spread
+          type: string
+          table: ""
+          column: ""
+          transform: ""
+          notes: ""
+    facilityMISCodes:
+      _node: array
+      _cardinality: "0..n"
+      _driving_table: ""   # table whose rows produce one array element
+      _join: ""            # FK linking element to its parent
+      item:
+        valueFreeForm:
+          path: createFacility[].facilityMISCodes[].valueFreeForm
+          type: string
+          table: ""
+          column: ""
+          transform: ""
+          notes: ""
+        type:
+          path: createFacility[].facilityMISCodes[].type
+          type: string
+          table: ""
+          column: ""
+          transform: ""
+          notes: ""
+        valueCodeTable:
+          path: createFacility[].facilityMISCodes[].valueCodeTable
+          type: string
+          table: ""
+          column: ""
+          transform: ""
+          notes: ""
+    userDefinedFields:
+      _node: array
+      _cardinality: "0..n"
+      _driving_table: ""   # table whose rows produce one array element
+      _join: ""            # FK linking element to its parent
+      item:
+        targetLocation:
+          path: createFacility[].userDefinedFields[].targetLocation
+          type: string
+          table: ""
+          column: ""
+          transform: ""
+          notes: ""
+        type:
+          path: createFacility[].userDefinedFields[].type
+          type: string
+          table: ""
+          column: ""
+          transform: ""
+          notes: ""
+        valueFreeForm:
+          path: createFacility[].userDefinedFields[].valueFreeForm
+          type: string
+          table: ""
+          column: ""
+          transform: ""
+          notes: ""
+createPrimaryHost:
+  _node: object
+  _join: ""        # FK / relationship to parent (placeholder)
+  buyerExternalId:
+    path: createPrimaryHost.buyerExternalId
+    type: string
+    table: ""
+    column: ""
+    transform: ""
+    notes: ""
+  buyerLocation:
+    path: createPrimaryHost.buyerLocation
+    type: string
+    table: ""
+    column: ""
+    transform: ""
+    notes: ""
+  currentAmount:
+    path: createPrimaryHost.currentAmount
+    type: string
+    table: ""
+    column: ""
+    transform: ""
+    notes: ""
+  expenseCode:
+    path: createPrimaryHost.expenseCode
+    type: string
+    table: ""
+    column: ""
+    transform: ""
+    notes: ""
+  portfolio:
+    path: createPrimaryHost.portfolio
+    type: string
+    table: ""
+    column: ""
+    transform: ""
+    notes: ""
+  branch:
+    path: createPrimaryHost.branch
+    type: string
+    table: ""
+    column: ""
+    transform: ""
+    notes: ""
+  riskBook:
+    path: createPrimaryHost.riskBook
+    type: string
+    table: ""
+    column: ""
+    transform: ""
+    notes: ""
+createPrimaryLender:
+  _node: array
+  _cardinality: "0..n"
+  _driving_table: ""   # table whose rows produce one array element
+  _join: ""            # FK linking element to its parent
+  item:
+    buyerExternalId:
+      path: createPrimaryLender[].buyerExternalId
+      type: string
+      table: ""
+      column: ""
+      transform: ""
+      notes: ""
+    buyerLocation:
+      path: createPrimaryLender[].buyerLocation
+      type: string
+      table: ""
+      column: ""
+      transform: ""
+      notes: ""
+    currentAmount:
+      path: createPrimaryLender[].currentAmount
+      type: string
+      table: ""
+      column: ""
+      transform: ""
+      notes: ""
+    branch:
+      path: createPrimaryLender[].branch
+      type: string
+      table: ""
+      column: ""
+      transform: ""
+      notes: ""
+dealStatusUpdate:
+  _node: object
+  _join: ""        # FK / relationship to parent (placeholder)
+  dealStatus:
+    path: dealStatusUpdate.dealStatus
+    type: string
+    table: ""
+    column: ""
+    transform: ""
+    notes: ""
+  statusDate:
+    path: dealStatusUpdate.statusDate
+    type: string
+    table: ""
+    column: ""
+    transform: ""
+    notes: ""
+idTypeStrategy:
+  _node: object
+  _join: ""        # FK / relationship to parent (placeholder)
+  idTypeDeal:
+    path: idTypeStrategy.idTypeDeal
+    type: string
+    table: ""
+    column: ""
+    transform: ""
+    notes: ""
+  idTypeFacility:
+    path: idTypeStrategy.idTypeFacility
+    type: string
+    table: ""
+    column: ""
+    transform: ""
+    notes: ""
+  idTypeCustomer:
+    path: idTypeStrategy.idTypeCustomer
+    type: string
+    table: ""
+    column: ""
+    transform: ""
+    notes: ""

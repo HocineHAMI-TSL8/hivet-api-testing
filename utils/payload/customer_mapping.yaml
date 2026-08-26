@@ -1,0 +1,260 @@
+# ============================================================
+#  Mapping JSON <-> DataFrames  -- aligne sur FInalStructure_1
+# ------------------------------------------------------------
+#  df / type / filter_on / param_from / link / provides / fields / children
+#  type: object (1 dict) | array (liste de dicts) | list (liste de scalaires + 'value')
+#
+#  Conventions :
+#   TODO   = pas encore de df/query -> a creer
+#   VERIF  = alias suppose = cle JSON ; verifie le vrai nom de colonne
+#   FLAG   = depend d'une colonne de liaison a ajouter au SELECT
+#
+#  >>> Seul ce fichier est a maintenir quand le JSON evolue. <<<
+# ============================================================
+
+df: customer_query_new
+type: object
+provides:
+  customerId: cusCidCustId
+fields:
+  externalIdType: externalIdType                 # VERIF
+  shortName: shortName
+  fullName: fullName
+  country: country
+  branch: branch
+  department: department
+  customerStatus: customerStatus
+  customerDescription: customerDescription
+  treasuryReportingAreaCode: treasuryReportingAreaCode
+  expenseCode: expenseCode
+  legalCode: legalCode                           # TODO colonne customer
+  primarySIC: primarySIC
+  sicCountryCode: sicCountryCode
+  prospectCode: prospectCode                     # TODO colonne customer
+  language: language                             # TODO colonne customer
+  masterAccountCode: masterAccountCode           # TODO colonne customer
+  noticeTypePreference: noticeTypePreference     # TODO colonne customer
+  immediateParent: immediateParent               # TODO colonne customer
+  ultimateParent: ultimateParent                 # TODO colonne customer
+  brokerIndicator: brokerIndicator
+  craIndicator: craIndicator
+  restrictedIndicator: restrictedIndicator
+  specialLoanIndicator: specialLoanIndicator
+  majorUnderwriterIndicator: majorUnderwriterIndicator
+  thirdPartyRecipientProfileOnlyIndicator: thirdPartyRecipientProfileOnlyIndicator  # TODO
+
+children:
+
+  # -------- objet 1:1 --------
+  legalAddress:
+    df: address_query_new
+    type: object
+    fields:
+      county: county                             # VERIF
+      addressLine1: addressLine1
+      addressLine2: addressLine2
+      addressLine3: addressLine3
+      addressLine4: addressLine4
+      addressLine5: addressLine5
+      addressLine6: addressLine6
+      city: city
+      country: country
+      phone: phone
+      province: province
+      stateCode: stateCode
+      zipCode: zipCode
+
+  # -------- tableaux racine --------
+  alias:
+    df: alias_query_new
+    type: array
+    fields:
+      aliasType: aliasType
+      aliasValue: aliasValue
+
+  misCode:
+    df: mis_code_query_new
+    type: array
+    fields:
+      type: type
+      valueFreeForm: value
+      valueCodeTable: valueType
+
+  # additionalField : TODO -> pas de query / df
+  # additionalField:
+  #   df: additional_field_query_new
+  #   type: array
+  #   fields: { fieldId: fieldId, fieldType: fieldType, fieldValue: fieldValue }
+
+  contact:
+    df: contact_query_new
+    type: array
+    provides:
+      contactId: id
+    fields:
+      contactRef: contactRef                     # VERIF (ex: CT__9G94XGX)
+      nameFirst: nameFirst
+      nameLast: nameLast
+      namePrefix: namePrefix                     # VERIF
+      languageCode: languageCode
+      primaryPurposeCode: primaryPurposeCode
+      primaryPhone: primaryPhone
+      defaultIndicator: defaultIndicator
+      inactiveIndicator: inactiveIndicator       # VERIF
+      loan: loan
+      fees: fees
+      interest: interest
+      principal: principal
+      sblc: sblc
+#    children:
+#      noticeMethod:
+#        df: notice_method_query_new              # TODO query (par contact)
+#        type: array
+#        filter_on: contactId                     # FLAG: ajouter contactId au df
+#        param_from: contactId
+#        fields:
+#          noticeMethodCode: noticeMethodCode
+#          emailAddress: emailAddress
+#          preferredIndicator: preferredIndicator
+#      secondaryPurpose:
+#        df: contact_sec_purpose_query_new        # TODO query (par contact)
+#        type: array
+#        filter_on: contactId                     # FLAG: ajouter contactId au df
+#        param_from: contactId
+#        fields:
+#          purposeCode: purposeCode
+#          primaryIndicator: primaryIndicator
+
+  remittanceInstruction:
+    df: rmi_root_query_new
+    type: array
+    provides:
+      rmiId: id
+    fields:
+      rmiRef: rmiRef                              # VERIF (ex: RMI_01, != id/RID)
+      description: description
+      remittanceMethod: remittanceMethod
+      currency: currency
+      approvalIndicator: approvalIndicator
+      autoDoIt: autoDoIt
+      default: default
+      feesIndicator: feesIndicator
+      interestIndicator: interestIndicator
+      incomingTransferIndicator: incomingTransferIndicator
+      loanProductIndicator: loanProductIndicator
+      outgoingTransferIndicator: outgoingTransferIndicator
+      principalIndicator: principalIndicator
+      sblcProductIndicator: sblcProductIndicator
+      simplifiedInstructionIndicator: simplifiedInstructionIndicator
+      ddaAccountName: ddaAccountName
+    children:
+      imtRemittanceInstructionMessage:
+        df: rmi_message_query_new                 # #20
+        type: array
+        filter_on: rmiId                          # FLAG: ajouter rmiId (FK RMI) au df #20
+        param_from: rmiId
+        provides:
+          messageId: id                           # VERIF (PK du message, pour swiftRole)
+        fields:
+          swiftMessageType: swiftMessageType
+          bankOperationCode: bankOperationCode
+          useSendersCorrespondentForReceiver: useSendersCorrespondentForReceiver
+          detailsOfChargesCode: detailsOfChargesCode
+        children:
+          swiftRole:
+            df: swift_role_query_new              # #21
+            type: array
+            filter_on: messageId                  # FLAG: ajouter messageId (FK message) au df #21
+            param_from: messageId
+            fields:
+              roleTypeCode: roleTypeCode
+              description: description
+              swiftId: swiftId
+
+  # -------- profil / location --------
+  profile:
+    df: profile_query_new
+    type: array
+    provides:
+      profileId: cprRidProfile
+    fields:
+      profileType: profileType
+    children:
+
+      location:
+        df: locations_query_new
+        type: array
+        filter_on: profileId                      # FLAG: ajouter profileId au df location
+        param_from: profileId
+        provides:
+          locationId: cloRidLocation
+        fields:
+          locationCode: locationCode
+          completedIndicator: completedIndicator
+          subjectToVATIndicator: subjectToVATIndicator       # VERIF
+          watchfulAccountIndicator: watchfulAccountIndicator # VERIF (absent si non INVR -> null)
+        children:
+
+          # listes de references (chaines) via tables de liaison
+          contactRefs:
+            df: contact_location_query_new        # #18 VLS_CUST_CONT_LOC
+            type: list
+            value: contactRef
+            filter_on: locationId                 # FLAG: ajouter locationId au df #18
+            param_from: locationId
+
+          rmiRefs:
+            df: rmi_location_query_new            # #22 VLS_LOC_REM_INSTR
+            type: list
+            value: rmiRef                         # FLAG: aliaser la ref RMI (RMI_01) dans #22
+            filter_on: locationId
+            param_from: locationId
+
+          address:
+            df: address_query2_new
+            type: array
+            filter_on: locationId                 # FLAG: lien adresse<->location a fournir
+            param_from: locationId
+            fields:
+              addressLine1: addressLine1
+              addressLine2: addressLine2
+              addressLine3: addressLine3
+              addressLine4: addressLine4
+              addressLine5: addressLine5
+              addressLine6: addressLine6
+              city: city
+              country: country
+              phone: phone
+              province: province
+              stateCode: stateCode
+              zipCode: zipCode
+
+          servicingGroup:
+            df: sg_query_new
+            type: array                           # CHANGE: array (avant object)
+            filter_on: locationId                 # FLAG: lien SG<->location a fournir
+            param_from: locationId
+            provides:
+              sgId: frgRidFaxGroup
+            fields:
+              alias: alias
+              name: groupName
+              markSGStandardIndicator: markSGStandardIndicator   # VERIF
+              inactiveIndicator: inactiveIndicator               # VERIF
+            children:
+              sgContactAssoc:
+                df: sg_assoc_query_new
+                type: array
+                filter_on: sgId
+                param_from: sgId
+                fields:
+                  contactId: contactId            # VERIF
+                  contactRef: contactRef
+              sgRemittanceInstructionAssoc:
+                df: sg_rmi_query_new              # #13
+                type: array
+                filter_on: sgId                   # FLAG: ajouter sgId au df #13
+                param_from: sgId
+                fields:
+                  rmiRef: rmiRef                  # VERIF
+                  markRIStandardIndicator: markRIStandardIndicator   # VERIF

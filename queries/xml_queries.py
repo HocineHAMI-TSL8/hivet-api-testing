@@ -1,0 +1,220 @@
+create_conso_cust = """<soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope" xmlns:api="http://api.ws.liq.misys.com/">
+   <soap:Header/>
+   <soap:Body>
+      <api:executeCreateConsolidatedCustomer>
+      <CreateConsolidatedCustomer
+                            shortName="SN_TC_SG_BR_19"
+                            fullName="TC_SG_BR_19"
+                            country="GB"
+                            branch="KROLO"
+                            department="KROLO"
+                            customerStatus="ACT"
+                            customerDescription="DBA"
+                            expenseCode="KRO_LO"
+                            primarySIC="70100"
+                            sicCountryCode="GB"
+                            treasuryReportingAreaCode="GB"
+                            craIndicator="N"
+                            restrictedIndicator="N"
+                            specialLoanIndicator="N"
+                            majorUnderwriterIndicator="N"
+                            brokerIndicator="Y"
+                            thirdPartyRecipientProfileOnlyIndicator="N"
+                            version="1.0">
+  <CCLegalAddress
+                  treasuryReportingAreaCode="GB"
+                  addressLine1="Addr_TC_SG_BR_XX_legal"
+                  city="London"
+                  zipCode="1000"
+                  country="GB"
+                  version="1.0"/>
+  <CCAlias
+           aliasType="KRL"
+           aliasValue="KRL_SG_BR_19"
+           version="1.0"/>
+  <CCMISCode
+             type="KRLC"
+             value="KRLCMIS_SG_BR_19"
+             version="1.0"/>
+  <CCContact
+             contactRef="ContactRef_Loc_L"
+             nameFirst="Contact_Loc_L"
+             nameLast="SG_BR_XX"
+             languageCode="EN"
+             primaryPurposeCode="SALES"
+             primaryPhone="4565234524523"
+             defaultIndicator="Y"
+             inactiveIndicator="N"
+             loan="Y"
+             fees="N"
+             interest="Y"
+             principal="Y"
+             sblc="Y"
+             version="1.0"/>
+  <CCContact
+             contactRef="ContactRef_Loc_LUT"
+             nameFirst="Contact_Loc_LUT"
+             nameLast="SG_BR_XX"
+             languageCode="EN"
+             primaryPurposeCode="SALES"
+             primaryPhone="4565234524523"
+             defaultIndicator="Y"
+             inactiveIndicator="N"
+             loan="Y"
+             fees="N"
+             interest="Y"
+             principal="Y"
+             sblc="Y"
+             version="1.0"/>
+  <CCContact
+             contactRef="f7g07qys26hjj2jr5600"
+             nameFirst="Contact_Loc_LUT_2"
+             nameLast="SG_BR_XX"
+             languageCode="EN"
+             primaryPurposeCode="SALES"
+             primaryPhone="4565234524523"
+             defaultIndicator="Y"
+             inactiveIndicator="N"
+             loan="Y"
+             fees="N"
+             interest="Y"
+             principal="Y"
+             sblc="Y"
+             version="1.0">
+    <CCNoticeMethod
+                    emailAddress="Contact_Loc_LUT_2@SG_BR_XX.com"
+                    preferredIndicator="N"
+                    noticeMethodCode="EMAIL"
+                    version="1.0"/>
+  </CCContact>
+  <CCProfile
+             profileType="BORR"
+             version="1.0">
+    <CCLocation
+                locationCode="L"
+                completedIndicator="N"
+                subjectToVATIndicator="N"
+                watchfulAccountIndicator="N"
+                contactRef="ContactRef_Loc_L"
+                version="1.0"/>
+    <CCLocation
+                locationCode="LUT"
+                completedIndicator="N"   
+                subjectToVATIndicator="N"
+                watchfulAccountIndicator="N"
+                contactRef="ContactRef_Loc_LUT"
+                version="1.0">                
+      <CCServicingGroup
+                        alias="SG_AL_LUT_BR_01"
+                        name="SG_NM_LUT_BR_01"
+                        markSGStandardIndicator="N"
+                        inactiveIndicator="N"
+                        version="1.0">
+        <CCSGContactAssoc
+                          contactRef="ContactRef_Loc_LUT"
+                          version="1.0"/>
+      </CCServicingGroup>
+    </CCLocation>
+    <CCLocation
+                locationCode="N"
+                completedIndicator="N"
+                subjectToVATIndicator="N"
+                watchfulAccountIndicator="N"
+                version="1.0"/>
+  </CCProfile>
+</CreateConsolidatedCustomer>
+
+      </api:executeCreateConsolidatedCustomer>
+   </soap:Body>
+</soap:Envelope>"""
+
+insert_cust_rmi_instr = """<soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope" xmlns:api="http://api.ws.liq.misys.com/">
+   <soap:Header/>
+   <soap:Body>
+      <api:executeInsertCustomerRemittanceInstructionLocation>
+         <InsertCustomerRemittanceInstruction
+                                     custInternalId="?" 
+                                     description="IMT_SG_LOC_LUT_BR_XX"
+                                     currency="EUR"
+                                     remittanceMethod="IMT"
+                                     approvalIndicator="N"
+                                     autoDoIt="Y"
+                                     default="Y"
+                                     feesIndicator="Y"
+                                     incomingTransferIndicator="Y"
+                                     interestIndicator="Y"
+                                     loanProductIndicator="Y"
+                                     outgoingTransferIndicator="Y"
+                                     principalIndicator="Y"
+                                     sblcProductIndicator="Y"
+                                     simplifiedInstructionIndicator="N"
+                                     beneficiaryAccount="1231659999"
+                                     ddaAccountName="AccNme_SG_Loc_LUT_BR_XX"
+                                     version="1.0">
+  <IMTRemittanceInstructionMessage
+                                   swiftMessageType="MT103"
+                                   bankOperationCode="CRED"
+                                   useSendersCorrespondentForReceiver="Y"
+                                   version="1.0">
+    <SwiftRole
+               roleTypeCode="BENCR"
+               swiftId="INGPSGSGXXX"
+               version="1.0"/>
+  </IMTRemittanceInstructionMessage>
+
+</InsertCustomerRemittanceInstruction>
+      </api:executeInsertCustomerRemittanceInstructionLocation>
+   </soap:Body>
+</soap:Envelope>"""
+
+
+update_cust_location = """<soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope" xmlns:api="http://api.ws.liq.misys.com/">
+<soap:Header/>
+<soap:Body>
+<api:executeUpdateCustomerLocation>
+<UpdateCustomerLocation 
+    custInternalId="?" 
+    locationId="?" 
+    contactId="?" 
+    version="1.0"/>
+</api:executeUpdateCustomerLocation>
+</soap:Body>
+</soap:Envelope>"""
+
+update_conso_cust = """<soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope" xmlns:api="http://api.ws.liq.misys.com/">
+   <soap:Header/>
+   <soap:Body>
+      <api:executeUpdateConsolidatedCustomer>
+<UpdateConsolidatedCustomer
+                            customerInternalId="?"
+                            version="1.0">
+ 
+  <CCProfile
+             profileType="BORR"
+             version="1.0">
+   
+    <CCLocation
+                locationCode="LUT"
+                completedIndicator="Y"  
+                version="1.0">
+      <CCRemittanceInstructionRef  
+                  remittanceInstructionId="?" 
+		  version="1.0"/>                  
+      <CCServicingGroup
+                        alias="SG_AL_LUT_BR_01"
+                        version="1.0">
+
+	<CCSGRemittanceInstructionAssoc 
+	            remittanceInstructionId="?" 
+	            markRIStandardIndicator="N" 
+	            version="1.0"/>
+
+      </CCServicingGroup>
+    </CCLocation>
+
+  </CCProfile>
+</UpdateConsolidatedCustomer>
+
+      </api:executeUpdateConsolidatedCustomer>
+   </soap:Body>
+</soap:Envelope>"""
