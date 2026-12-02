@@ -10,10 +10,11 @@ load_dotenv()
 
 def get_payloads() -> Tuple[List[dict[str, Any]], pd.DataFrame, List[str]]:
     """Return the use cases (payloads) created and to be sent to the API for testing
+
     :return:
     """
 
-    template_path = TEMPLATE_PATH.format(file_name="reconciliation_template")
+    template_path = TEMPLATE_PATH.format(file_name="payload_data_input")
     payload_data: pd.DataFrame = pd.read_excel(template_path, engine="openpyxl", sheet_name="Reconciliation")
     payloads: List[dict[str, Any]] = payload_data.iloc[1:, 3].to_list()
     payloads_type: List[str] = payload_data.iloc[1:, 1].to_list()

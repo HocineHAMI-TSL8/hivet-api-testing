@@ -1,3 +1,7 @@
+MISSING = "<missing>"            # key sent in the payload but absent from the DB reconstruction
+NOT_PROVIDED = "<not provided>"  # extra list item returned by the DB that was not in the payload
+
+
 def flatten_json(obj, path=""):
     """Flatten a JSON structure to {dot.path: leaf_value} for every leaf node."""
     result = {}
@@ -13,41 +17,71 @@ def flatten_json(obj, path=""):
     return result
 
 
-def diff_json(original, reconstructed, path=""):
-    """Deep-diff two JSON-compatible structures.
+def _norm(value):
+    return str(value).strip().upper() if value is not None else ""
 
-    Returns a flat dict keyed by dot-notation path where values differ:
-        { "Address.city": {"original": "London", "reconstructed": "LONDON"}, ... }
+
+def _leaf_rows(obj, path, side):
+    """Rows for every leaf of `obj` when the other side has nothing to compare against."""
+    rows = []
+    for leaf_path, val in (flatten_json(obj, path) or {path: obj}).items():
+        if side == "original":
+            rows.append({"path": leaf_path, "original": val, "reconstructed": MISSING, "match": False})
+        else:
+            rows.append({"path": leaf_path, "original": NOT_PROVIDED, "reconstructed": val, "match": False})
+    return rows
+
+
+def compare_fields(original, reconstructed, path=""):
+    """Compare the reconstruction against the original payload, driven by the payload.
+
+    Rules:
+      - Only keys present in the original payload are compared; DB-only keys are ignored.
+      - Keys sent as null / "" are still compared.
+      - A payload key absent from the reconstruction is a mismatch (<missing>).
+      - Lists are compared item by item; extra DB items are flagged (<not provided>),
+        and payload items with no DB counterpart are flagged (<missing>).
+
+    Returns a list of rows: {"path", "original", "reconstructed", "match"}.
     """
-    diffs = {}
+    rows = []
 
     if isinstance(original, dict) and isinstance(reconstructed, dict):
-        for key in set(original) | set(reconstructed):
+        for key, o_val in original.items():
             child_path = f"{path}.{key}" if path else key
-            if key not in original:
-                diffs[child_path] = {"original": "<missing>", "reconstructed": reconstructed[key]}
-            elif key not in reconstructed:
-                diffs[child_path] = {"original": original[key], "reconstructed": "<missing>"}
+            if key not in reconstructed:
+                rows.extend(_leaf_rows(o_val, child_path, "original"))
             else:
-                diffs.update(diff_json(original[key], reconstructed[key], child_path))
+                rows.extend(compare_fields(o_val, reconstructed[key], child_path))
 
     elif isinstance(original, list) and isinstance(reconstructed, list):
-        if len(original) != len(reconstructed):
-            diffs[path] = {
-                "original": f"[{len(original)} items]",
-                "reconstructed": f"[{len(reconstructed)} items]",
-            }
-        else:
-            for idx, (o, r) in enumerate(zip(original, reconstructed)):
-                diffs.update(diff_json(o, r, f"{path}[{idx}]"))
+        for idx, (o, r) in enumerate(zip(original, reconstructed)):
+            rows.extend(compare_fields(o, r, f"{path}[{idx}]"))
+        for idx in range(len(reconstructed), len(original)):
+            rows.extend(_leaf_rows(original[idx], f"{path}[{idx}]", "original"))
+        for idx in range(len(original), len(reconstructed)):
+            rows.extend(_leaf_rows(reconstructed[idx], f"{path}[{idx}]", "reconstructed"))
 
     else:
-        o_str = str(original).strip().upper() if original is not None else ""
-        r_str = str(reconstructed).strip().upper() if reconstructed is not None else ""
-        if o_str != r_str:
-            diffs[path] = {"original": original, "reconstructed": reconstructed}
+        rows.append({
+            "path": path,
+            "original": original,
+            "reconstructed": reconstructed,
+            "match": _norm(original) == _norm(reconstructed),
+        })
 
-    return diffs
+    return rows
+
+
+def diff_json(original, reconstructed, path=""):
+    """Mismatches only, keyed by dot-notation path:
+        { "Address.city": {"original": "London", "reconstructed": "LONDON"}, ... }
+    """
+    return {
+        row["path"]: {"original": row["original"], "reconstructed": row["reconstructed"]}
+        for row in compare_fields(original, reconstructed, path)
+        if not row["match"]
+    }
 
 
 def print_diff(diffs, label="JSON Comparison"):

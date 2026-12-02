@@ -91,7 +91,7 @@ def _build(dfs, node, context):
                     obj[child_key] = built[0] if built else None
                 else:
                     obj[child_key] = built
-
+    
         objects.append(obj)
 
     return objects
@@ -106,9 +106,10 @@ def build_customer_json(dfs, config_path="mapping.yaml", seed=None):
 
 
 
-# ----------------------------------------------------------------------
+# ------------------------------------------------------------------------
 # DEMO : DataFrames synthetiques pour prouver l'assemblage de bout en bout
-# ----------------------------------------------------------------------
+# ------------------------------------------------------------------------
+
 if __name__ == "__main__":
     from custom_api.liq_db import LiqDB
     from utils.const import SERVER, DATABASE
@@ -117,7 +118,7 @@ if __name__ == "__main__":
 
     with LiqDB(server=SERVER, database=DATABASE, login=os.getenv("LIQ_LOGIN"),
                password=os.getenv("LIQ_PASSWORD")) as liq_db:
-        customer_name = "FN_TEST_NEW_2003"
+        customer_name = "Update BORROWER SE9999999"
         customer_df = liq_db.execute(sq.customer_query_new, params=(customer_name,))
         customer_id = customer_df.iloc[0, 0]
         alias_df = liq_db.execute(sq.alias_query_new, params=(customer_id,))

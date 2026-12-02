@@ -1,13 +1,18 @@
 # ============================================================
-#  Mapping JSON <-> DataFrames  -- aligne sur FInalStructure_1
+#  Mapping JSON <-> DataFrames
+#  Les cles JSON ci-dessous reprennent EXACTEMENT les noms du
+#  payload Customer de l'API Hive (CCProfile, CCLocation,
+#  CCServicingGroup, RemittanceInstruction, ...) car
+#  comparator.diff_json compare ce JSON cle-a-cle avec l'original
+#  envoye a l'API : un ecart de nommage ici fausse tout le diff.
 # ------------------------------------------------------------
 #  df / type / filter_on / param_from / link / provides / fields / children
 #  type: object (1 dict) | array (liste de dicts) | list (liste de scalaires + 'value')
 #
 #  Conventions :
-#   TODO   = pas encore de df/query -> a creer
-#   VERIF  = alias suppose = cle JSON ; verifie le vrai nom de colonne
-#   FLAG   = depend d'une colonne de liaison a ajouter au SELECT
+#   TODO   = pas de colonne/query connue pour ce champ -> champ desactive (#), a creer
+#   VERIF  = colonne existe et est utilisee, mais a revalider (nom/alias/polarite/semantique)
+#   FLAG   = jointure/colonne de liaison a ajouter ou a fiabiliser au SELECT
 #
 #  >>> Seul ce fichier est a maintenir quand le JSON evolue. <<<
 # ============================================================
@@ -17,40 +22,136 @@ type: object
 provides:
   customerId: cusCidCustId
 fields:
-  externalIdType: externalIdType                 # VERIF
-  shortName: shortName
   fullName: fullName
+  shortName: shortName
   country: country
-  branch: branch
-  department: department
   customerStatus: customerStatus
-  customerDescription: customerDescription
   treasuryReportingAreaCode: treasuryReportingAreaCode
+  department: department
   expenseCode: expenseCode
-  legalCode: legalCode                           # TODO colonne customer
+  branch: branch
+  customerDescription: customerDescription
+  legalCode: legalCode
   primarySIC: primarySIC
   sicCountryCode: sicCountryCode
-  prospectCode: prospectCode                     # TODO colonne customer
-  language: language                             # TODO colonne customer
-  masterAccountCode: masterAccountCode           # TODO colonne customer
-  noticeTypePreference: noticeTypePreference     # TODO colonne customer
-  immediateParent: immediateParent               # TODO colonne customer
-  ultimateParent: ultimateParent                 # TODO colonne customer
+  prospectCode: prospectCode
+  language: language
+  masterAccountCode: masterAccountCode
+  noticeTypePreference: noticeTypePreference
+  immediateParent: immediateParent               # VERIF : colonne = CUST_ID interne du parent, a confirmer vs. ref attendue par l'API
+  ultimateParent: ultimateParent                 # VERIF : idem (CUST_ID interne)
+  #externalIdType: externalIdType                # TODO colonne absente de customer_query_new
   brokerIndicator: brokerIndicator
   craIndicator: craIndicator
   restrictedIndicator: restrictedIndicator
   specialLoanIndicator: specialLoanIndicator
   majorUnderwriterIndicator: majorUnderwriterIndicator
-  thirdPartyRecipientProfileOnlyIndicator: thirdPartyRecipientProfileOnlyIndicator  # TODO
+  thirdPartyRecipientProfileOnlyIndicator: thirdPartyRecipientProfileOnlyIndicator
 
 children:
+
+  # -------- profil / location --------
+  CCProfile:
+    df: profile_query_new
+    type: array
+    provides:
+      profileId: cprRidProfile
+    fields:
+      profileType: profileType
+    children:
+
+      CCLocation:
+        df: locations_query_new
+        type: array
+        filter_on: profileId
+        param_from: profileId
+        provides:
+          locationId: cloRidLocation
+        fields:
+          locationCode: locationCode
+          completedIndicator: completedIndicator
+          subjectToVATIndicator: subjectToVATIndicator
+          watchfulAccountIndicator: watchfulAccountIndicator   # VERIF (absent si non INVR -> null)
+        children:
+
+          # listes de references (chaines) via tables de liaison
+          contactRefs:
+            df: contact_location_query_new        # #18 VLS_CUST_CONT_LOC
+            type: list
+            value: contactRef
+            filter_on: locationId
+            param_from: locationId
+
+          rmiRefs:
+            df: rmi_location_query_new            # #22 VLS_LOC_REM_INSTR
+            type: list
+            value: rmiRef
+            filter_on: locationId
+            param_from: locationId
+
+          CCAddress:
+              df: address_query2_new
+            type: array
+            filter_on: locationId                 # FLAG: address_query2_new.locationId = CODE location (CLO_CDE_LOCATION), pas le RID fourni par CCLocation.provides -> jointure a fiabiliser
+            param_from: locationId
+            fields:
+              addressLine1: addressLine1
+              addressLine2: addressLine2
+              addressLine3: addressLine3
+              addressLine4: addressLine4
+              addressLine5: addressLine5
+              addressLine6: addressLine6
+              city: city
+              country: country
+              phone: phone
+              province: province
+              stateCode: stateCode
+              zipCode: zipCode
+              treasuryReportingAreaCode: treasuryReportingAreaCode
+
+          # CCFax : TODO -> pas de query/df liant une fax a la location
+          # CCFax:
+          #   df: fax_location_query_new
+          #   type: list
+          #   value: faxRidFax
+          #   filter_on: locationId
+          #   param_from: locationId
+
+          CCServicingGroup:
+            df: sg_query_new
+            type: array
+            filter_on: locationId
+            param_from: locationId
+            provides:
+              sgId: frgRidFaxGroup
+            fields:
+              frgRidFaxGroup: frgRidFaxGroup
+              alias: alias
+              name: groupName
+              markSGStandardIndicator: standardIndicator   # VERIF : alias de colonne different, meme signification supposee
+              #inactiveIndicator: activeIndicator          # TODO polarite inversee (activeIndicator) -> pas un simple renommage, mapping direct faux
+            children:
+              CCSGContactAssoc:
+                df: sg_assoc_query_new
+                type: array
+                filter_on: sgId
+                param_from: sgId
+                fields:
+                  contactRef: contactRef
+              CCSGRemittanceInstructionAssoc:
+                df: sg_rmi_query_new              # #13
+                type: array
+                filter_on: sgId
+                param_from: sgId
+                fields:
+                  #rmiRef: rmiRef                 # TODO pas de colonne texte dediee (seul "remittanceInstructionId"/RID existe)
+                  markRIStandardIndicator: markRIStandardIndicator
 
   # -------- objet 1:1 --------
   legalAddress:
     df: address_query_new
     type: object
     fields:
-      county: county                             # VERIF
       addressLine1: addressLine1
       addressLine2: addressLine2
       addressLine3: addressLine3
@@ -63,6 +164,8 @@ children:
       province: province
       stateCode: stateCode
       zipCode: zipCode
+      #county: county                                        # TODO colonne absente de address_query_new
+      treasuryReportingAreaCode: treasuryReportingAreaCode   # TODO colonne absente de address_query_new
 
   # -------- tableaux racine --------
   alias:
@@ -79,6 +182,7 @@ children:
       type: type
       valueFreeForm: value
       valueCodeTable: valueType
+      #deleteIndicator: deleteIndicator           # TODO colonne absente de mis_code_query_new
 
   # additionalField : TODO -> pas de query / df
   # additionalField:
@@ -86,28 +190,28 @@ children:
   #   type: array
   #   fields: { fieldId: fieldId, fieldType: fieldType, fieldValue: fieldValue }
 
-  contact:
+  CCContact:
     df: contact_query_new
     type: array
     provides:
       contactId: id
     fields:
-      contactRef: contactRef                     # VERIF (ex: CT__9G94XGX)
+      #contactRef: contactRef                     # TODO pas de colonne texte dediee (seul "id"/RID existe)
       nameFirst: nameFirst
       nameLast: nameLast
-      namePrefix: namePrefix                     # VERIF
+      namePrefix: namePrefix
       languageCode: languageCode
       primaryPurposeCode: primaryPurposeCode
       primaryPhone: primaryPhone
       defaultIndicator: defaultIndicator
-      inactiveIndicator: inactiveIndicator       # VERIF
+      inactiveIndicator: inactiveIndicator
       loan: loan
       fees: fees
       interest: interest
       principal: principal
       sblc: sblc
 #    children:
-#      noticeMethod:
+#      CCNoticeMethod:
 #        df: notice_method_query_new              # TODO query (par contact)
 #        type: array
 #        filter_on: contactId                     # FLAG: ajouter contactId au df
@@ -116,7 +220,7 @@ children:
 #          noticeMethodCode: noticeMethodCode
 #          emailAddress: emailAddress
 #          preferredIndicator: preferredIndicator
-#      secondaryPurpose:
+#      CCSecondaryPurpose:
 #        df: contact_sec_purpose_query_new        # TODO query (par contact)
 #        type: array
 #        filter_on: contactId                     # FLAG: ajouter contactId au df
@@ -125,13 +229,13 @@ children:
 #          purposeCode: purposeCode
 #          primaryIndicator: primaryIndicator
 
-  remittanceInstruction:
+  RemittanceInstruction:
     df: rmi_root_query_new
     type: array
     provides:
       rmiId: id
     fields:
-      rmiRef: rmiRef                              # VERIF (ex: RMI_01, != id/RID)
+      #rmiRef: rmiRef                             # TODO pas de colonne texte dediee (seul "id"/RID existe)
       description: description
       remittanceMethod: remittanceMethod
       currency: currency
@@ -146,115 +250,28 @@ children:
       principalIndicator: principalIndicator
       sblcProductIndicator: sblcProductIndicator
       simplifiedInstructionIndicator: simplifiedInstructionIndicator
+      beneficiaryAccount: beneficiaryAccount
       ddaAccountName: ddaAccountName
     children:
-      imtRemittanceInstructionMessage:
+      IMTRemittanceInstructionMessage:
         df: rmi_message_query_new                 # #20
         type: array
-        filter_on: rmiId                          # FLAG: ajouter rmiId (FK RMI) au df #20
+        filter_on: rmiId
         param_from: rmiId
         provides:
-          messageId: id                           # VERIF (PK du message, pour swiftRole)
+          messageId: id
         fields:
           swiftMessageType: swiftMessageType
           bankOperationCode: bankOperationCode
           useSendersCorrespondentForReceiver: useSendersCorrespondentForReceiver
           detailsOfChargesCode: detailsOfChargesCode
         children:
-          swiftRole:
+          SwiftRole:
             df: swift_role_query_new              # #21
             type: array
-            filter_on: messageId                  # FLAG: ajouter messageId (FK message) au df #21
+            filter_on: messageId
             param_from: messageId
             fields:
               roleTypeCode: roleTypeCode
               description: description
               swiftId: swiftId
-
-  # -------- profil / location --------
-  profile:
-    df: profile_query_new
-    type: array
-    provides:
-      profileId: cprRidProfile
-    fields:
-      profileType: profileType
-    children:
-
-      location:
-        df: locations_query_new
-        type: array
-        filter_on: profileId                      # FLAG: ajouter profileId au df location
-        param_from: profileId
-        provides:
-          locationId: cloRidLocation
-        fields:
-          locationCode: locationCode
-          completedIndicator: completedIndicator
-          subjectToVATIndicator: subjectToVATIndicator       # VERIF
-          watchfulAccountIndicator: watchfulAccountIndicator # VERIF (absent si non INVR -> null)
-        children:
-
-          # listes de references (chaines) via tables de liaison
-          contactRefs:
-            df: contact_location_query_new        # #18 VLS_CUST_CONT_LOC
-            type: list
-            value: contactRef
-            filter_on: locationId                 # FLAG: ajouter locationId au df #18
-            param_from: locationId
-
-          rmiRefs:
-            df: rmi_location_query_new            # #22 VLS_LOC_REM_INSTR
-            type: list
-            value: rmiRef                         # FLAG: aliaser la ref RMI (RMI_01) dans #22
-            filter_on: locationId
-            param_from: locationId
-
-          address:
-            df: address_query2_new
-            type: array
-            filter_on: locationId                 # FLAG: lien adresse<->location a fournir
-            param_from: locationId
-            fields:
-              addressLine1: addressLine1
-              addressLine2: addressLine2
-              addressLine3: addressLine3
-              addressLine4: addressLine4
-              addressLine5: addressLine5
-              addressLine6: addressLine6
-              city: city
-              country: country
-              phone: phone
-              province: province
-              stateCode: stateCode
-              zipCode: zipCode
-
-          servicingGroup:
-            df: sg_query_new
-            type: array                           # CHANGE: array (avant object)
-            filter_on: locationId                 # FLAG: lien SG<->location a fournir
-            param_from: locationId
-            provides:
-              sgId: frgRidFaxGroup
-            fields:
-              alias: alias
-              name: groupName
-              markSGStandardIndicator: markSGStandardIndicator   # VERIF
-              inactiveIndicator: inactiveIndicator               # VERIF
-            children:
-              sgContactAssoc:
-                df: sg_assoc_query_new
-                type: array
-                filter_on: sgId
-                param_from: sgId
-                fields:
-                  contactId: contactId            # VERIF
-                  contactRef: contactRef
-              sgRemittanceInstructionAssoc:
-                df: sg_rmi_query_new              # #13
-                type: array
-                filter_on: sgId                   # FLAG: ajouter sgId au df #13
-                param_from: sgId
-                fields:
-                  rmiRef: rmiRef                  # VERIF
-                  markRIStandardIndicator: markRIStandardIndicator   # VERIF

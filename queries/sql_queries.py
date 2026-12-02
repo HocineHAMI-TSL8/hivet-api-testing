@@ -38,11 +38,14 @@ contact_query = """SELECT CON_NME_FIRST AS firstName, CON_NME_LAST AS lastName,
                    CON_IND_DEFAULT AS isdefault, CON_IND_FEE AS isforfees, CON_IND_INTEREST AS isforinterest,
                    CON_IND_LOAN AS isforloan, CON_IND_PRINCIPAL AS isforprincipal, CON_IND_SBLC AS isforsblc,
                    CON_CDE_PURPOSE AS purpose, CON_XID_EMAIL AS emailAddress, CON_CDE_LANGUAGE AS 'language',
-                   CLO_CDE_LOCATION AS 'location', CLO_CDE_PRFL_TYPE AS profileType, '' AS contactRef, CON_RID_CONTACT AS contactId, CLO_RID_LOCATION AS locationId
-                   FROM LIQ_TEST.LS2USER.TLS_CUST_CONTACT INNER JOIN LIQ_TEST.LS2USER.TLS_CUST_LOCATION ON CON_CID_CUST_ID = CLO_CID_CUST_ID
+                   CLO_CDE_LOCATION AS 'location', CLO_CDE_PRFL_TYPE AS profileType, '' AS contactRef, 
+                   CON_RID_CONTACT AS contactId, CLO_RID_LOCATION AS locationId
+                   FROM LIQ_TEST.LS2USER.TLS_CUST_CONTACT INNER JOIN LIQ_TEST.LS2USER.TLS_CUST_LOCATION ON 
+                   CON_CID_CUST_ID = CLO_CID_CUST_ID
                    WHERE CON_CID_CUST_ID = ?"""
 
-rmi_query = """SELECT CRI_RID_REM_INSTR as remittanceInstructionId, CRI_DSC_REM_INSTR AS "description", CRI_CDE_REM_METHOD AS paymentMethod,
+rmi_query = """SELECT CRI_RID_REM_INSTR as remittanceInstructionId, CRI_DSC_REM_INSTR AS "description", 
+CRI_CDE_REM_METHOD AS paymentMethod,
                CRI_CDE_CURRENCY AS currency, CRI_IND_APPROVED AS approvalIndicator, CRI_IND_AUTO_DOIT AS autoDoIt,
                CRI_IND_DEFAULT AS isDefault,
                CRI_IND_FEES AS isApplicableForFees, CRI_IND_INTEREST AS isApplicableForInterest,
@@ -52,15 +55,18 @@ rmi_query = """SELECT CRI_RID_REM_INSTR as remittanceInstructionId, CRI_DSC_REM_
                CRI_IND_SBLC AS isApplicableForSblc, CRI_NME_DDA_ACCT AS ddaAccountName,
                CRI_XID_DDA_ACCT AS ddaAccountId, '' AS swiftMessageType, '' AS bankOperationCode, '' AS roleTypeCode, 
                CRI_XID_BENF_ACCT AS beneficiaryAccount, '' AS swiftBankID, '' AS useSendersCorrespondentForReceiver, 
-               '' AS accountWithInstitution, '' AS rmiRef, CLO_CDE_PRFL_TYPE AS profileType, CLO_CDE_LOCATION AS "location"
-               FROM LIQ_TEST.LS2USER.TLS_CUST_REM_INSTR INNER JOIN LIQ_TEST.LS2USER.TLS_CUST_LOCATION ON CRI_CID_CUST_ID = CLO_CID_CUST_ID  
+               '' AS accountWithInstitution, '' AS rmiRef, CLO_CDE_PRFL_TYPE AS profileType, 
+               CLO_CDE_LOCATION AS "location"
+               FROM LIQ_TEST.LS2USER.TLS_CUST_REM_INSTR INNER JOIN LIQ_TEST.LS2USER.TLS_CUST_LOCATION ON 
+               CRI_CID_CUST_ID = CLO_CID_CUST_ID  
                WHERE CRI_CID_CUST_ID = ?"""
 
 address_query = """SELECT ADR_ADR_LINE_1 AS line1, ADR_ADR_LINE_2 AS line2, ADR_ADR_LINE_3 AS line3,
                    ADR_ADR_LINE_4 AS line4, ADR_ADR_CITY AS city, ADR_CDE_COUNTRY AS country,
                    ADR_CDE_PROVINCE AS province, ADR_ADR_ZIP_CODE AS zipCode, ADR_PHN_GENERAL AS phone,
                    ADR_CDE_STATE AS statecode, CLO_CDE_LOCATION AS "location"
-                   FROM LIQ_TEST.LS2USER.TLS_CUST_ADDRESS INNER JOIN LIQ_TEST.LS2USER.TLS_CUST_LOCATION ON ADR_CID_CUST_ID = CLO_CID_CUST_ID
+                   FROM LIQ_TEST.LS2USER.TLS_CUST_ADDRESS INNER JOIN LIQ_TEST.LS2USER.TLS_CUST_LOCATION ON 
+                   ADR_CID_CUST_ID = CLO_CID_CUST_ID
                    WHERE ADR_CID_CUST_ID = ?"""
 # ===========================================================================================================================================================================================
 customer_query_new = """
@@ -238,9 +244,11 @@ address_query_new = """SELECT
     adr.ADR_CDE_PROVINCE         AS "province",
     adr.ADR_ADR_ZIP_CODE         AS "zipCode",
     adr.ADR_CDE_COUNTRY          AS "country",
-    adr.ADR_PHN_GENERAL          AS "phone"
+    adr.ADR_PHN_GENERAL          AS "phone",
+    cust.CUS_CDE_TRS_RPT_AR      AS "treasuryReportingAreaCode"
 FROM
     LIQ_TEST.LS2USER.VLS_CUST_ADDRESS adr
+    JOIN LIQ_TEST.LS2USER.VLS_CUSTOMER cust ON adr.ADR_CID_CUST_ID  = cust.CUS_CID_CUST_ID
 WHERE
     adr.ADR_CID_CUST_ID = ?
     AND adr.ADR_DSC_ADDRESS like '%LEGAL%'
@@ -338,14 +346,15 @@ address_query2_new = """SELECT
     adr.ADR_CDE_PROVINCE         AS "province",
     adr.ADR_ADR_ZIP_CODE         AS "zipCode",
     adr.ADR_CDE_COUNTRY          AS "country",
-    adr.ADR_PHN_GENERAL          AS "phone"
+    adr.ADR_PHN_GENERAL          AS "phone",
+    cust.CUS_CDE_TRS_RPT_AR      AS "treasuryReportingAreaCode"
 
 FROM LIQ_TEST.LS2USER.VLS_CUST_ADDRESS adr
 
 JOIN LIQ_TEST.LS2USER.TLS_CUST_LOCATION loc
     ON adr.ADR_CID_CUST_ID = loc.CLO_CID_CUST_ID
    AND adr.ADR_CDE_LOCATION = loc.CLO_CDE_LOCATION
-
+JOIN LIQ_TEST.LS2USER.VLS_CUSTOMER AS cust ON adr.ADR_CID_CUST_ID  = cust.CUS_CID_CUST_ID 
 WHERE loc.CLO_CID_CUST_ID = ?;
 ;"""
 

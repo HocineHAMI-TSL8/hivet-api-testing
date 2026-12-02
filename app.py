@@ -14,7 +14,7 @@ from utils.const import SERVER, DATABASE
 from utils.utils import get_payloads
 import queries.sql_queries as sq
 from utils.payload.json_transformer import build_customer_json
-from utils.payload.comparator import diff_json, flatten_json
+from utils.payload.comparator import compare_fields
 from custom_api.soap_api import SoapApi
 from mapper.jsontoxml import (
     build_customer_xml,
@@ -57,7 +57,8 @@ with st.sidebar:
         auth_status.warning("Not authenticated")
 
 # ── Top-level tabs ────────────────────────────────────────────────────────────
-tab_json, tab_soap = st.tabs(["JSON Payloads", "SOAP XML"])
+# tab_json, tab_soap = st.tabs(["JSON Payloads", "SOAP XML"])
+tab_json, tab_soap = st.tabs(["JSON Payloads", "SOAP XML (Archived)"])
 
 try:
     payloads, _data, payloads_type = get_payloads()
@@ -132,12 +133,22 @@ with tab_json:
 
                 for step, idx in enumerate(to_run):
                     payload = payloads[idx]
-                    payload_type = edited.loc[idx, "Type"]
+                    payload_type = str(edited.loc[idx, "Type"])
+                    parsed_payload = None
+                    customer_name = None
                     if payload_type.lower() == "customer":
-                        customer_name = (json.loads(payload) if isinstance(payload, str) else payload)["fullName"]
-                    elif payload_type.lower() == "customer":
-                        customer_name = (json.loads(payload) if isinstance(payload, str) else payload)["fullName"]
-
+                        try:
+                            parsed_payload = json.loads(payload) if isinstance(payload, str) else payload
+                            customer_name = parsed_payload.get("fullName")
+                        except (TypeError, json.JSONDecodeError) as parse_err:
+                            st.session_state.results[idx] = {
+                                "result": "Error",
+                                "status": "ERROR",
+                                "message": f"Payload is not valid JSON: {parse_err}",
+                                "exception": str(parse_err),
+                            }
+                            progress.progress((step + 1) / len(to_run))
+                            continue
 
                     status_line.caption(f"Running #{idx + 1}  ({payload_type})…")
 
@@ -147,17 +158,17 @@ with tab_json:
                                 response = st.session_state.hive.create_contract(payload)
                             case "customer":
                                 response = st.session_state.hive.create_customer(payload)
-                            case "trade":
-                                response = st.session_state.hive.create_trade(payload)
                             case "lendershare":
-                                st.session_state.results[idx] = {
-                                    "result": "Skip",
-                                    "status": "SKIPPED",
-                                    "message": "lendershare not yet implemented",
-                                    "exception": "",
-                                }
-                                progress.progress((step + 1) / len(to_run))
-                                continue
+                                response = st.session_state.hive.create_trade(payload)
+                            # case "lendershare":
+                            #     st.session_state.results[idx] = {
+                            #         "result": "Skip",
+                            #         "status": "SKIPPED",
+                            #         "message": "lendershare not yet implemented",
+                            #         "exception": "",
+                            #     }
+                            #     progress.progress((step + 1) / len(to_run))
+                            #     continue
                             case _:
                                 raise ValueError(f"Unknown payload type: {payload_type}")
 
@@ -168,12 +179,35 @@ with tab_json:
                             "exception": str(response.get("exception", "")),
                         }
 
+                        # Only reconcile against the DB when the create actually succeeded —
+                        # otherwise the lookup finds nothing and the real API error gets buried.
+                        skip_reason = None
                         if payload_type.lower() == "customer":
+                            if st.session_state.results[idx]["result"] != "Pass":
+                                detail = (st.session_state.results[idx]["message"]
+                                          or st.session_state.results[idx]["exception"]
+                                          or "no message returned")
+                                status = st.session_state.results[idx]["status"] or "no status"
+                                skip_reason = f"customer was not created — API returned {status}: {detail}"
+                            elif not customer_name:
+                                skip_reason = ("payload has no 'fullName', so the customer cannot be "
+                                               "looked up in the database")
+
+                        if payload_type.lower() == "customer" and skip_reason:
+                            st.session_state.comparisons[idx] = {"skipped": skip_reason}
+                        elif payload_type.lower() == "customer":
                             try:
                                 with LiqDB(server=SERVER, database=DATABASE,
                                            login=os.getenv("LIQ_LOGIN"),
                                            password=os.getenv("LIQ_PASSWORD")) as liq_db:
                                     customer_df = liq_db.execute(sq.customer_query_new, params=(customer_name,))
+                                    if customer_df.empty:
+                                        raise LookupError(
+                                            f"no customer with fullName '{customer_name}' in "
+                                            f"{DATABASE}.LS2USER.VLS_CUSTOMER — the API reported success "
+                                            f"but the record is not readable back, so check whether the "
+                                            f"name was stored differently"
+                                        )
                                     customer_id = customer_df.iloc[0, 0]
                                     dfs = {
                                         "customer_query_new": customer_df,
@@ -208,14 +242,19 @@ with tab_json:
                                     }
 
                                 reconstructed = build_customer_json(dfs, config_path="utils/payload/customer_mapping.yaml")
-                                original_parsed = json.loads(payload) if isinstance(payload, str) else payload
-                                diffs = diff_json(original_parsed, reconstructed)
+                                original_parsed = parsed_payload
+                                field_rows = compare_fields(original_parsed, reconstructed)
+                                diffs = {
+                                    r["path"]: {"original": r["original"], "reconstructed": r["reconstructed"]}
+                                    for r in field_rows if not r["match"]
+                                }
 
                                 st.session_state.comparisons[idx] = {
                                     "diffs": diffs,
+                                    "field_rows": field_rows,
                                     "original": original_parsed,
                                     "reconstructed": reconstructed,
-                                    "total_fields": len(flatten_json(original_parsed)),
+                                    "total_fields": len(field_rows),
                                 }
                                 st.session_state.results[idx]["result"] = "Pass" if not diffs else "Fail"
                             except Exception as db_err:
@@ -270,6 +309,10 @@ with tab_json:
         st.subheader("JSON Comparisons  ·  Customer payloads")
 
         for idx, comp in sorted(st.session_state.comparisons.items()):
+            if "skipped" in comp:
+                st.warning(f"Payload #{idx + 1} — comparison skipped: {comp['skipped']}")
+                continue
+
             if "error" in comp:
                 st.error(f"Payload #{idx + 1} — DB error: {comp['error']}")
                 continue
@@ -313,19 +356,18 @@ with tab_json:
                         )
 
                 with tab_all:
-                    flat_orig = flatten_json(comp["original"])
-                    flat_reco = flatten_json(comp["reconstructed"])
-                    all_rows = []
-                    for path in sorted(set(flat_orig) | set(flat_reco)):
-                        o_val = flat_orig.get(path, "<missing>")
-                        r_val = flat_reco.get(path, "<missing>")
-                        is_match = str(o_val).strip().upper() == str(r_val).strip().upper()
-                        all_rows.append({
-                            "Field": path,
-                            "Original (sent)": str(o_val),
-                            "Reconstructed (DB)": str(r_val),
-                            "Status": "✓" if is_match else "✗",
-                        })
+                    field_rows = comp.get("field_rows") or compare_fields(
+                        comp["original"], comp["reconstructed"]
+                    )
+                    all_rows = [
+                        {
+                            "Field": r["path"],
+                            "Original (sent)": str(r["original"]),
+                            "Reconstructed (DB)": str(r["reconstructed"]),
+                            "Status": "✓" if r["match"] else "✗",
+                        }
+                        for r in sorted(field_rows, key=lambda r: r["path"])
+                    ]
                     all_df = pd.DataFrame(all_rows)
 
                     def _color_row(row):
@@ -345,7 +387,7 @@ with tab_json:
                     c2.caption("Reconstructed — read back from DB")
                     c2.code(json.dumps(comp["reconstructed"], indent=2), language="json")
 
-# ── SOAP XML tab ──────────────────────────────────────────────────────────────
+#── SOAP XML tab ──────────────────────────────────────────────────────────────
 with tab_soap:
     st.subheader("SOAP XML — Generated from Loaded Payloads")
 
